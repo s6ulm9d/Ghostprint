@@ -10,11 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,7 +42,8 @@ class MainActivity : ComponentActivity() {
         }
 
         val settingsStore = SettingsStore(this)
-        val dao = (application as GhostPrintApp).db.logEventDao()
+        // FIX: use inputLogDao instead of logEventDao
+        val dao = (application as GhostPrintApp).db.inputLogDao()
 
         setContent {
             MaterialTheme {
@@ -86,7 +83,6 @@ class MainActivity : ComponentActivity() {
                                     startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                                 },
                                 onConsentGranted = {
-                                    // Persist consent in coroutine
                                     lifecycleScope.launch {
                                         settingsStore.setConsentEnabled(true)
                                     }

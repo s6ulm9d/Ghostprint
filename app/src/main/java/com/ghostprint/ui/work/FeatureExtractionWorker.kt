@@ -3,9 +3,8 @@ package com.ghostprint.ui.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.ghostprint.ui.data.TouchEvent
-import com.ghostprint.ui.work.FeatureExtractor
-import com.ghostprint.ui.data.DatabaseProvider
+import com.ghostprint.ui.data.AppDatabase
+import com.ghostprint.ui.data.FeatureWindow
 
 class FeatureExtractionWorker(
     appContext: Context,
@@ -13,14 +12,43 @@ class FeatureExtractionWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val db = DatabaseProvider.getInstance(applicationContext)
+        val db = AppDatabase.getInstance(applicationContext)
 
-        // TODO: load your recent touch events from db
-        val events: List<TouchEvent> = emptyList() // replace with DAO call
+        val entities = db.touchEventDao().getAll()
+        if (entities.isEmpty()) return Result.success()
+
+        val events = entities.map { e ->
+            TouchEvent(
+                timestamp = e.timestamp,
+                x = e.x,
+                y = e.y
+            )
+        }
 
         return try {
             val vector = FeatureExtractor().extractFeatures(events)
-            // TODO: persist or send vector
+
+            val window = FeatureWindow(
+                startTime = vector.startTime,
+                endTime = vector.endTime,
+                meanAccelX = vector.meanAccelX.toFloat(),
+                meanAccelY = vector.meanAccelY.toFloat(),
+                meanAccelZ = vector.meanAccelZ.toFloat(),
+                stdAccelX = vector.stdAccelX.toFloat(),
+                stdAccelY = vector.stdAccelY.toFloat(),
+                stdAccelZ = vector.stdAccelZ.toFloat(),
+                meanGyroX = vector.meanGyroX.toFloat(),
+                meanGyroY = vector.meanGyroY.toFloat(),
+                meanGyroZ = vector.meanGyroZ.toFloat(),
+                stdGyroX = vector.stdGyroX.toFloat(),
+                stdGyroY = vector.stdGyroY.toFloat(),
+                stdGyroZ = vector.stdGyroZ.toFloat(),
+                avgTouchVelocity = null,
+                gestureDistance = null,
+                tapCount = vector.eventCount
+            )
+
+            db.featureWindowDao().insert(window)
             Result.success()
         } catch (t: Throwable) {
             Result.failure()

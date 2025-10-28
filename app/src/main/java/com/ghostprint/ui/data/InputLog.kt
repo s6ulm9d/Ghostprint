@@ -13,5 +13,7 @@ data class InputLog(
     val cls: String? = null,
     val x: Int? = null,
     val y: Int? = null,
-    val text: String? = null
+    val text: String? = null,
+    val type: String,
+    val message: String
 )
