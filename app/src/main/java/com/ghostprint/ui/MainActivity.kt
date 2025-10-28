@@ -16,14 +16,20 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.ghostprint.ui.controls.GhostPrintControls
 import com.ghostprint.ui.domain.SettingsStore
 import com.ghostprint.ui.navigation.NavRoutes
 import com.ghostprint.ui.service.LoggerForegroundService
+import com.ghostprint.ui.ui.ConsentScreen
 import com.ghostprint.ui.ui.logs.LogsScreen
 import com.ghostprint.ui.ui.logs.LogsViewModel
+import com.ghostprint.ui.ui.logs.LogsViewModelFactory
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -40,34 +46,56 @@ class MainActivity : ComponentActivity() {
         }
 
         val settingsStore = SettingsStore(this)
+        val dao = (application as GhostPrintApp).db.logEventDao()
 
         setContent {
             MaterialTheme {
                 val navController = rememberNavController()
+                val startDestination =
+                    if (settingsStore.isConsentEnabled()) NavRoutes.Controls.route else "consent"
 
                 Scaffold(
                     bottomBar = {
-                        NavigationBar {
-                            NavigationBarItem(
-                                selected = navController.currentDestination?.route == NavRoutes.Controls.route,
-                                onClick = { navController.navigate(NavRoutes.Controls.route) },
-                                label = { Text("Controls") },
-                                icon = {}
-                            )
-                            NavigationBarItem(
-                                selected = navController.currentDestination?.route == NavRoutes.Logs.route,
-                                onClick = { navController.navigate(NavRoutes.Logs.route) },
-                                label = { Text("Logs") },
-                                icon = {}
-                            )
+                        if (settingsStore.isConsentEnabled()) {
+                            NavigationBar {
+                                NavigationBarItem(
+                                    selected = false,
+                                    onClick = { navController.navigate(NavRoutes.Controls.route) },
+                                    label = { Text("Controls") },
+                                    icon = {}
+                                )
+                                NavigationBarItem(
+                                    selected = false,
+                                    onClick = { navController.navigate(NavRoutes.Logs.route) },
+                                    label = { Text("Logs") },
+                                    icon = {}
+                                )
+                            }
                         }
                     }
                 ) { paddingValues ->
                     NavHost(
                         navController = navController,
-                        startDestination = NavRoutes.Controls.route,
+                        startDestination = startDestination,
                         modifier = Modifier.padding(paddingValues)
                     ) {
+                        composable("consent") {
+                            ConsentScreen(
+                                isServiceEnabled = true,
+                                onOpenAccessibility = {
+                                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                },
+                                onConsentGranted = {
+                                    // Persist consent in coroutine
+                                    lifecycleScope.launch {
+                                        settingsStore.setConsentEnabled(true)
+                                    }
+                                    navController.navigate(NavRoutes.Controls.route) {
+                                        popUpTo("consent") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
                         composable(NavRoutes.Controls.route) {
                             GhostPrintControls(
                                 settingsStore = settingsStore,
@@ -79,9 +107,9 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable(NavRoutes.Logs.route) {
-                            val dao = (application as GhostPrintApp).db.logEventDao()
-                            val viewModel = LogsViewModel(dao)
-                            LogsScreen(viewModel)
+                            val factory = LogsViewModelFactory(dao)
+                            val vm: LogsViewModel = viewModel(factory = factory)
+                            LogsScreen(vm)
                         }
                     }
                 }

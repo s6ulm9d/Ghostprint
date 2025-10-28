@@ -35,9 +35,9 @@ class SensorLogger(context: Context) : SensorEventListener {
                 val raw = RawEvent(
                     timestamp = ts,
                     eventType = "accel",
-                    accelX = event.values[0],
-                    accelY = event.values[1],
-                    accelZ = event.values[2]
+                    accelX = event.values.getOrNull(0),
+                    accelY = event.values.getOrNull(1),
+                    accelZ = event.values.getOrNull(2)
                 )
                 ioScope.launch { db.rawEventDao().insert(raw) }
             }
@@ -45,16 +45,14 @@ class SensorLogger(context: Context) : SensorEventListener {
                 val raw = RawEvent(
                     timestamp = ts,
                     eventType = "gyro",
-                    gyroX = event.values[0],
-                    gyroY = event.values[1],
-                    gyroZ = event.values[2]
+                    gyroX = event.values.getOrNull(0),
+                    gyroY = event.values.getOrNull(1),
+                    gyroZ = event.values.getOrNull(2)
                 )
                 ioScope.launch { db.rawEventDao().insert(raw) }
             }
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-        // No-op
-    }
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 }

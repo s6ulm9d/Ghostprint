@@ -17,14 +17,16 @@ class GhostPrintApp : Application() {
     override fun onCreate() {
         super.onCreate()
 
+        // Initialize Room database
         db = Room.databaseBuilder(
             applicationContext,
             AppDatabase::class.java,
             "ghostprint.db"
         )
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration() // dev only
             .build()
 
+        // Schedule periodic feature extraction
         val request = PeriodicWorkRequestBuilder<FeatureExtractionWorker>(
             15, TimeUnit.MINUTES
         ).build()

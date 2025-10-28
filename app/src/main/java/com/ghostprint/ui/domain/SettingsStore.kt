@@ -5,10 +5,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 
-// Extension property for DataStore
 val Context.dataStore by preferencesDataStore(name = "ghostprint_settings")
 
 class SettingsStore(private val context: Context) {
@@ -21,37 +22,33 @@ class SettingsStore(private val context: Context) {
 
     /** ---- Threshold ---- **/
     fun getThreshold(): Float = runBlocking {
-        val prefs = context.dataStore.data.first()
-        prefs[keyThreshold] ?: defaultThreshold
+        context.dataStore.data.map { it[keyThreshold] ?: defaultThreshold }.first()
     }
 
     suspend fun setThreshold(value: Float) {
-        context.dataStore.edit { prefs ->
-            prefs[keyThreshold] = value
-        }
+        context.dataStore.edit { it[keyThreshold] = value }
     }
 
     /** ---- Consent ---- **/
     fun isConsentEnabled(): Boolean = runBlocking {
-        val prefs = context.dataStore.data.first()
-        prefs[keyConsent] ?: false
+        context.dataStore.data.map { it[keyConsent] ?: false }.first()
     }
 
     suspend fun setConsentEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[keyConsent] = enabled
-        }
+        context.dataStore.edit { it[keyConsent] = enabled }
     }
 
     /** ---- Logging Paused ---- **/
     fun isLoggingPaused(): Boolean = runBlocking {
-        val prefs = context.dataStore.data.first()
-        prefs[keyPaused] ?: false
+        context.dataStore.data.map { it[keyPaused] ?: false }.first()
     }
 
     suspend fun setLoggingPaused(paused: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[keyPaused] = paused
-        }
+        context.dataStore.edit { it[keyPaused] = paused }
     }
+
+    /** ---- Reactive Flows ---- **/
+    val thresholdFlow: Flow<Float> = context.dataStore.data.map { it[keyThreshold] ?: defaultThreshold }
+    val consentFlow: Flow<Boolean> = context.dataStore.data.map { it[keyConsent] ?: false }
+    val pausedFlow: Flow<Boolean> = context.dataStore.data.map { it[keyPaused] ?: false }
 }

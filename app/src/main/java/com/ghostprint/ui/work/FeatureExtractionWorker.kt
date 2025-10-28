@@ -3,7 +3,9 @@ package com.ghostprint.ui.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.ghostprint.ui.data.AppDatabase
+import com.ghostprint.ui.data.TouchEvent
+import com.ghostprint.ui.work.FeatureExtractor
+import com.ghostprint.ui.data.DatabaseProvider
 
 class FeatureExtractionWorker(
     appContext: Context,
@@ -11,7 +13,7 @@ class FeatureExtractionWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val db = AppDatabase.getInstance(applicationContext)
+        val db = DatabaseProvider.getInstance(applicationContext)
 
         // TODO: load your recent touch events from db
         val events: List<TouchEvent> = emptyList() // replace with DAO call

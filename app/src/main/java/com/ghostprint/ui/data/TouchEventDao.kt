@@ -2,13 +2,16 @@ package com.ghostprint.ui.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TouchEventDao {
-    @Insert
-    suspend fun insert(event: TouchEventEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(ev: TouchEvent)
 
     @Query("SELECT * FROM touch_events ORDER BY timestamp DESC")
-    suspend fun getAll(): List<TouchEventEntity>
+    fun allEventsFlow(): Flow<List<TouchEvent>>
 }
